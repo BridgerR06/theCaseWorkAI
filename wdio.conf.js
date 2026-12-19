@@ -84,7 +84,8 @@ export const config = {
     // with `/`, the base url gets prepended, not including the path portion of your baseUrl.
     // If your `url` parameter starts without a scheme or `/` (like `some/path`), the base url
     // gets prepended directly.
-    // baseUrl: 'http://localhost:8080',
+    // Set BASE_URL to the app's address, ending in "/" (e.g. https://app.example.com/).
+    baseUrl: process.env.BASE_URL,
     //
     // Default timeout for all waitFor* commands.
     waitforTimeout: 10000,
