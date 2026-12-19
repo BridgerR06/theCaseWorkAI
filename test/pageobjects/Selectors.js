@@ -6,7 +6,7 @@ const tid = (id) => `[data-testid="${id}"]`;
 
 export const LOGIN = {
     path: '', // TODO: login page path, relative to BASE_URL
-    email: tid('login-email'),
+    username: tid('login-username'), // TODO: username / email field
     password: tid('login-password'),
     submit: tid('login-submit'),
     appLogo: tid('app-logo'), // shows once the app has loaded after login

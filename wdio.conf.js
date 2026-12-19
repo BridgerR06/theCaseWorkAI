@@ -1,3 +1,12 @@
+import { existsSync } from 'node:fs';
+
+// Loads BASE_URL, TEST_USERNAME and TEST_PASSWORD from .env (git-ignored).
+// Variables already set in the shell win over the file.
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+// baseUrl needs a trailing "/" so paths like 'account/cases' are added after it.
+const baseUrl = process.env.BASE_URL && process.env.BASE_URL.replace(/\/?$/, '/');
+
 export const config = {
     //
     // ====================
@@ -84,8 +93,8 @@ export const config = {
     // with `/`, the base url gets prepended, not including the path portion of your baseUrl.
     // If your `url` parameter starts without a scheme or `/` (like `some/path`), the base url
     // gets prepended directly.
-    // Set BASE_URL to the app's address, ending in "/" (e.g. https://app.example.com/).
-    baseUrl: process.env.BASE_URL,
+    // From BASE_URL in .env (see the top of this file).
+    baseUrl,
     //
     // Default timeout for all waitFor* commands.
     waitforTimeout: 10000,

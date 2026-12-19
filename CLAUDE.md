@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 AGENTS.md describes a TypeScript setup (`wdio.conf.ts`, `*.e2e.ts`), but the repo is currently **plain JavaScript (ES modules, `"type": "module"`)**. Use the real paths:
 
 - Config: `wdio.conf.js`. Specs glob: `./test/specs/**/*.js`. Page objects: `test/pageobjects/*.js`.
-- Required env vars: `BASE_URL` (app address, ending in `/`), `CASEWORK_EMAIL`, `CASEWORK_PASSWORD`. `LoginPage.js` throws a clear error if any is missing.
+- Required env vars, kept in `.env` (git-ignored, loaded at the top of `wdio.conf.js`; shell values win): `BASE_URL`, `TEST_USERNAME`, `TEST_PASSWORD`. The config adds a trailing `/` to `BASE_URL`, so open pages with relative paths (`browser.url('account/cases')`), never by concatenating `BASE_URL`. `LoginPage.js` throws a clear error if any is missing. Never print or commit `.env` values.
 - Run all tests: `npm run wdio` (or `npx wdio run ./wdio.conf.js`)
 - Run one spec: `npx wdio run ./wdio.conf.js --spec test/specs/NewCaseFullTest.e2e.js`
 - `wdio session export` examples in the skill write `.ts` files; use a `.js` path instead, or it won't match the specs glob.
