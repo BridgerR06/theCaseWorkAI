@@ -88,7 +88,7 @@ export const NEW_CASE = {
 
     // Contacts card
     contactsCard: '//*[@data-testid="case-info-card"]//span[text()="Contacts"]',
-    contactItems: tid('contact-item'), // TODO: needs a client that has a contact
+    contactItems: '[data-testid="case-info-card"] .fui-Persona__primaryText', // the contact names
     addContact: '[data-testid="case-info-card"] [data-testid="party-control-add-contact-button"]',
     contactSlider: tid('select-contacts-create-new-contact-link'),
     contactName: tid('select-contacts-name-input'),

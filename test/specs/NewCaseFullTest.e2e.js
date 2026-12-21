@@ -181,14 +181,17 @@ describe('New Case pop up: full test', () => {
             // TODO: compare against the names on account/clientsParties
         });
 
-        it('loads the client contacts and adds a new contact', async () => {
+        it('adds a new contact to the client', async () => {
             await Details.pick(Details.retainedBy, CLIENT);
             await expect(Details.retainedBy).toHaveText(expect.stringContaining(CLIENT));
             await expect(Details.contactsCard).toBeDisplayed();
 
             const contact = stamp('contact');
             await Details.addNewContact(contact);
-            expect(await Details.contactNames()).toContain(contact);
+            // The contact takes a moment to show up after it saves.
+            await browser.waitUntil(async () => (await Details.contactNames()).includes(contact), {
+                timeoutMsg: `"${contact}" never showed in the Contacts card`,
+            });
         });
 
         it('lists the agreed case types and statuses and keeps the pick', async () => {

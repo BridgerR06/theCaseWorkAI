@@ -28,7 +28,7 @@ class NewCaseDetailsPage extends NewCasePage {
     /** Adds a contact to the selected client through the Contacts card. */
     async addNewContact(name) {
         await this.addContact.click();
-        await this.contactSlider.waitForDisplayed();
+        await this.contactSlider.waitForExist(); // the switch itself is see-through, so never "displayed"
         await this.contactSlider.click();
         await this.contactName.click();
         await this.contactName.setValue(name);
