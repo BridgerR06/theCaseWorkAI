@@ -15,6 +15,7 @@ import { NEW_CASE as S } from '../pageobjects/Selectors.js';
 
 // Test data. Fill these in before running.
 const CLIENT = 'BR Project Testing';                   // the test client
+const COUNT_CLIENT = 'BR Test 2';                      // only the case-count test makes cases for this client
 const ME = 'Bridger Radke';                            // the logged-in user
 const USERS = [ME, 'Jeffrey Nielsen', 'Maxwell Thompson']; // three real users
 const PARTIES = ['BR Test 2', 'BR Test 3', 'BR Test 4'];   // three existing clients
@@ -415,22 +416,22 @@ describe('New Case pop up: full test', () => {
         });
 
         it('creates a case with only the required fields and adds it to the client', async () => {
-            const before = await Create.activeCaseCount(CLIENT);
+            const before = await Create.activeCaseCount(COUNT_CLIENT);
             await Create.open();
 
             // Step 9
             const name = stamp('min');
-            await Create.fillRequired(name, CLIENT);
+            await Create.fillRequired(name, COUNT_CLIENT);
             await Create.create();
             await expect(Create.successToast).toBeDisplayed();
 
             // Step 10
             expect(await Create.countCases(name)).toBe(1);
             await Create.openCase(name);
-            await expect($('body')).toHaveText(expect.stringContaining(CLIENT));
+            await expect($('body')).toHaveText(expect.stringContaining(COUNT_CLIENT));
 
             // Step 11
-            expect(await Create.activeCaseCount(CLIENT)).toBe(before + 1);
+            expect(await Create.activeCaseCount(COUNT_CLIENT)).toBe(before + 1);
         });
 
         it('saves every field and keeps them after a refresh', async () => {
