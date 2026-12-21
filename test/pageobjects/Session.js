@@ -7,6 +7,8 @@ import { watchDialogs } from './Helpers.js';
 
 export async function login() {
     watchDialogs();
+    // In a narrow window the site switches to a compact layout that hides the top bar logo.
+    await browser.maximizeWindow();
     await Login.openCaseWork();
     await Login.loginBridgersUser();
     const logo = $(S.appLogo);
