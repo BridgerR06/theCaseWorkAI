@@ -13,8 +13,7 @@ class NewCaseBillingPage extends NewCasePage {
 
     /** True when the switch is on Fixed Fee. */
     async isFixedFee() {
-        const checked = await this.billingSwitch.getAttribute('aria-checked');
-        return checked === 'true';
+        return this.billingSwitch.isSelected();
     }
 
     /** Clears Estimated Hours, types a value, presses Tab and returns what the field kept. */

@@ -70,7 +70,7 @@ describe('New Case pop up: full test', () => {
         });
 
         it('starts with billing off and Estimated Hours empty', async () => {
-            await expect(Defaults.billingSwitch).toHaveAttribute('aria-checked', 'false');
+            await expect(Defaults.billingSwitch).not.toBeSelected();
             await expect(Defaults.estimatedHours).toHaveValue('');
         });
 
@@ -80,27 +80,27 @@ describe('New Case pop up: full test', () => {
             await expect(Defaults.addEvent).toBeDisplayed();
         });
 
-        it('shows a tooltip for each info icon', async () => {
+        it('opens and closes the pop up for each info icon', async () => {
             for (const [name, icon] of Object.entries(Defaults.infoIcons)) {
-                const text = await Defaults.hoverInfo(icon);
+                const text = await Defaults.openInfo(icon);
                 expect(text.length).toBeGreaterThan(0);
-                await Defaults.title.moveTo();
-                await expect(Defaults.tooltip).not.toBeDisplayed();
-                console.log(`${name} tooltip: ${text}`);
+                await icon.click(); // a second click closes it
+                await expect(Defaults.infoPopup).not.toBeDisplayed();
+                console.log(`${name} info: ${text}`);
             }
         });
 
         it('can Tab through the form and toggle billing with Space', async () => {
             const visited = await Defaults.tabThrough(15);
-            expect(visited).toContain('case-name');
-            expect(visited).toContain('retained-by');
+            expect(visited).toContain('case-info-card-name-input');
+            expect(visited).toContain('client-party-dropdown');
             // Tab to the billing switch and press Space twice
             await Defaults.billingSwitch.click();
             await Defaults.billingSwitch.click();
             await browser.keys('Space');
-            await expect(Defaults.billingSwitch).toHaveAttribute('aria-checked', 'true');
+            await expect(Defaults.billingSwitch).toBeSelected();
             await browser.keys('Space');
-            await expect(Defaults.billingSwitch).toHaveAttribute('aria-checked', 'false');
+            await expect(Defaults.billingSwitch).not.toBeSelected();
         });
 
         it('keeps Create and Cancel reachable at 1024 x 768', async () => {

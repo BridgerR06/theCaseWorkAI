@@ -24,7 +24,8 @@ class NewCaseCreatePage extends NewCasePage {
 
     /** Clears Retained By if it has a clear button. Returns false if it can't be cleared. */
     async clearRetainedBy() {
-        if (!(await this.retainedByClear.isExisting())) return false;
+        // The button can be in the page but hidden, so check that it shows.
+        if (!(await this.retainedByClear.isDisplayed())) return false;
         await this.retainedByClear.click();
         return true;
     }

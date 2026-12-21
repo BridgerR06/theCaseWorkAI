@@ -23,7 +23,7 @@ class NewCaseDefaultsPage extends NewCasePage {
     get estimatedHours() { return $(S.estimatedHours); }
     get contactsCard() { return $(S.contactsCard); }
     get addContact() { return $(S.addContact); }
-    get tooltip() { return $(S.tooltip); }
+    get infoPopup() { return $(S.infoPopup); }
     get caseyButton() { return $(S.caseyButton); }
     get caseyPanel() { return $(S.caseyPanel); }
 
@@ -52,12 +52,11 @@ class NewCaseDefaultsPage extends NewCasePage {
         ];
     }
 
-    /** Hovers an info icon for 2 seconds and returns the tooltip's text. */
-    async hoverInfo(icon) {
-        await icon.moveTo();
-        await browser.pause(2000);
-        await this.tooltip.waitForDisplayed();
-        return this.tooltip.getText();
+    /** Clicks an info icon and returns the text of the pop up it opens. */
+    async openInfo(icon) {
+        await icon.click();
+        await this.infoPopup.waitForDisplayed();
+        return this.infoPopup.getText();
     }
 
     /** Presses Tab `times` times and returns the data-testid of each focused element. */
