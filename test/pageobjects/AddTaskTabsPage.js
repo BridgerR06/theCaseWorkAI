@@ -7,6 +7,7 @@ class AddTaskTabsPage extends AddTaskPage {
     get commentInput() { return $(S.commentInput); }
     get commentPost() { return $(S.commentPost); }
     get comments() { return $$(S.comments); }
+    commentText(text) { return $(S.commentText(text)); }
     get documentsArea() { return $(S.documentsArea); }
 
     async isSelectedTab(tab) {

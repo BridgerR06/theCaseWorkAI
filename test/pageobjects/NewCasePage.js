@@ -71,14 +71,30 @@ export class NewCasePage {
         await this.window.waitForDisplayed({ reverse: true });
     }
 
+    /** Goes to the case list and searches it for a name. */
+    async searchCases(name) {
+        await browser.url(S.casesPagePath);
+        await $$(S.caseRows)[0].waitForDisplayed(); // the list has loaded
+        await $(S.caseListSearch).setValue(name);
+    }
+
     /** Finds a case in the case list by name and opens it. */
     async openCase(name) {
-        await browser.url(S.casesPagePath);
-        const search = $(S.caseListSearch);
-        if (await search.isExisting()) await search.setValue(name);
+        await this.searchCases(name);
         const row = $(S.caseRow(name));
         await row.waitForDisplayed();
         await row.click();
+        await $(S.caseTab('caseInfo')).waitForDisplayed();
+    }
+
+    /** Opens a tab on an opened case, e.g. 'caseEvents' or 'caseNotes'. */
+    async openCaseTab(id) { await $(S.caseTab(id)).click(); }
+
+    /** How many cases in the case list have this name. */
+    async countCases(name) {
+        await this.searchCases(name);
+        await browser.pause(1000); // let the list filter
+        return (await $$(S.caseRow(name))).length;
     }
 }
 

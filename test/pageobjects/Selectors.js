@@ -34,8 +34,12 @@ export const COMMON = {
     // Skips the "Add New ..." choice at the top, which isn't a real value.
     options: '[role="option"]:not([data-testid*="add-new"])',
     confirmYes: tid('confirmation-dialog-confirm-button'), // "Are you sure?" pop up
-    successToast: tid('toast-success'), // TODO: needs a save to see it
-    errorToast: tid('toast-error'), // TODO
+    // The "Discard changes?" pop up. Add Task shows it; New Case closed without asking.
+    discardPrompt: '//*[contains(@class,"fui-DialogTitle")][contains(., "Discard changes?")]',
+    discardConfirm: '//*[contains(@class,"fui-DialogTitle")][contains(., "Discard changes?")]/following::button[normalize-space()="Yes"][1]',
+    // Messages in the corner. A save says "Case Created" or "Task Created".
+    successToast: '//*[contains(concat(" ", @class, " "), " fui-ToastTitle ")][contains(., "Created")]',
+    errorToast: '//*[contains(concat(" ", @class, " "), " fui-ToastTitle ")][not(contains(., "Created"))]', // e.g. "Error Creating Case"
 };
 
 export const NEW_CASE = {
@@ -130,13 +134,18 @@ export const NEW_CASE = {
     eventSave: tid('event-save-button'),
     eventErrors: inDialog('.fui-Field__validationMessage'),
     fieldErrors: '.fui-Field__validationMessage', // any field error message (use with $$)
-    eventItems: tid('event-item'), // TODO: needs a saved event
-    deleteEvent: (title) => `//*[@data-testid="event-item"][contains(., "${title}")]//button[@aria-label="Delete"]`, // TODO: needs a saved event
+    eventItems: tid('event-actions-menu-trigger'), // one per event added in the New Case window
+    // On a saved case, events are rows in a table on its Events tab.
+    eventRow: (title) => `//*[@role="row"][contains(., "${title}")]`,
+    deleteEvent: (title) => `//*[@role="row"][contains(., "${title}")]//button[@aria-label="Delete"]`,
 
     // Case list and opened case
     caseListSearch: tid('search-input'),
     caseRow: (name) => `//*[@role="gridcell"]//button[contains(@class,"fui-Link")][contains(., "${name}")]`, // the name link in the list
+    caseRows: '[role="gridcell"] button.fui-Link', // every case in the list (use with $$)
     caseHeaderName: '.fui-Title2',
+    // Tabs on an opened case: caseInfo, caseTasks, caseEvents, caseNotes, ...
+    caseTab: (id) => tid(`view-edit-case-tab-${id}`),
 
     // Casey AI button
     caseyButton: 'button[aria-label="Open theCaseWork Copilot"]',
@@ -150,8 +159,6 @@ export const NEW_CASE = {
     // Cancel and templates
     noTemplates: tid('add-case-apply-template-no-templates'),
     templateOptions: '[role="menu"] [role="menuitem"]:not([data-testid="add-case-apply-template-no-templates"])',
-    discardPrompt: tid('discard-prompt'), // TODO: the app closed without asking when this was checked
-    discardConfirm: tid('discard-confirm'), // TODO
     clientsPagePath: 'account/clientsParties',
     clientRow: (name) => `//*[@role="row"][.//*[contains(@class,"fui-Persona__primaryText")][normalize-space()="${name}"]]`,
     clientActiveCases: '[role="gridcell"]:nth-of-type(4)', // inside a client row
@@ -191,10 +198,12 @@ export const ADD_TASK = {
     // Discussion and Documents tabs
     commentInput: inDialog('[data-testid="case-note-input"]'),
     commentPost: inDialog('[data-testid="case-note-add-button"]'),
-    comments: tid('task-comment-item'), // TODO: needs a posted comment
+    comments: inDialog('.fui-Persona__avatar'), // one author picture per comment
+    commentText: (text) => `//*[@role="dialog"]//span[normalize-space()="${text}"]`,
     documentsArea: inDialog('[role="grid"]'),
 
-    // Where saved tasks are listed
-    taskRow: (title) => `//span[contains(@class,"fui-Text")][text()[contains(., "${title}")]]`, // TODO: confirm with a saved task
-    taskSearch: tid('task-search'), // the app has no task search, so tests skip it
+    // Saved tasks are listed on their case's Tasks tab. (The dashboard's task list can leave out
+    // tasks that have no due date or that belong to someone else.)
+    taskRow: (title) => `//*[@role="row"][contains(., "${title}")]`,
+    editTask: (title) => `//*[@role="row"][contains(., "${title}")]//button[@aria-label="Edit Task"]`,
 };

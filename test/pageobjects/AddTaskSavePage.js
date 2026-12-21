@@ -2,6 +2,7 @@
 
 import { AddTaskPage } from './AddTaskPage.js';
 import { ADD_TASK as S, COMMON as C } from './Selectors.js';
+import Cases from './NewCasePage.js';
 
 class AddTaskSavePage extends AddTaskPage {
     get successToast() { return $(C.successToast); }
@@ -22,10 +23,18 @@ class AddTaskSavePage extends AddTaskPage {
         if (!(await this.billable.isSelected())) await this.billable.click();
     }
 
-    /** How many saved tasks have this title. */
-    async countTasks(title) {
-        const search = $(S.taskSearch);
-        if (await search.isExisting()) await search.setValue(title);
+    /** Closes the window and answers Yes to "Discard changes?". */
+    async closeAndDiscard() {
+        await this.closeBtn.click();
+        await $(C.discardConfirm).click();
+        await this.window.waitForDisplayed({ reverse: true });
+    }
+
+    /** How many tasks on this case have this title. */
+    async countTasks(title, caseName) {
+        await Cases.openCase(caseName);
+        await Cases.openCaseTab('caseTasks');
+        await browser.pause(3000); // the list looks empty until it has loaded
         return (await $$(S.taskRow(title))).length;
     }
 }

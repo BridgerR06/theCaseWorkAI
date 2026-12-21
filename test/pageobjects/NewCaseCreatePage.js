@@ -61,6 +61,7 @@ class NewCaseCreatePage extends NewCasePage {
         await this.assignCase.click();
         await $(S.pickerPerson(name)).click();
         await this.userPickerConfirm.click();
+        await this.userPickerConfirm.waitForDisplayed({ reverse: true });
     }
 
     async addANote(text) {
@@ -74,15 +75,6 @@ class NewCaseCreatePage extends NewCasePage {
         const row = $(S.clientRow(client));
         await row.waitForDisplayed();
         return Number(await row.$(S.clientActiveCases).getText());
-    }
-
-    /** How many cases in the case list have this name. */
-    async countCases(name) {
-        await browser.url(S.casesPagePath);
-        const search = $(S.caseListSearch);
-        if (await search.isExisting()) await search.setValue(name);
-        await browser.pause(1000); // let the list filter
-        return (await $$(S.caseRow(name))).length;
     }
 }
 

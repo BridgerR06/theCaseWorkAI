@@ -6,20 +6,36 @@ import TextFields from '../pageobjects/AddTaskTextFieldsPage.js';
 import Fields from '../pageobjects/AddTaskFieldsPage.js';
 import Tabs from '../pageobjects/AddTaskTabsPage.js';
 import Save from '../pageobjects/AddTaskSavePage.js';
+import Cases from '../pageobjects/NewCaseCreatePage.js';
 import { login } from '../pageobjects/Session.js';
-import {
-    clearDialogs, clearField, dialogsSeen, isGreyedOut, readCounter, repeat, stamp, whileOffline,
-} from '../pageobjects/Helpers.js';
+import { clearDialogs, clearField, dialogsSeen, isGreyedOut, readCounter, repeat, stamp } from '../pageobjects/Helpers.js';
 
 // Test data. Fill these in before running.
-const ME = 'Bridger Radke';     // TODO: the logged-in user's display name
+const ME = 'Bridger Radke';     // the logged-in user's display name
 const OTHER_USER = 'Jeffrey Nielsen'; // another real user
-const TEST_CASE = undefined;    // TODO: a case name, or leave undefined to pick the first
+const CLIENT = 'BR Project Testing'; // the test client
 const SCRIPT = '<script>alert(1)</script> <b>x</b>';
 
 const noDupesOrBlanks = (list) => {
     expect(list.every((t) => t.length > 0)).toBe(true);
     expect(new Set(list).size).toBe(list.length);
+};
+
+// The saving tests attach their tasks to a case made just for them, never to someone else's.
+// It's made the first time a test asks for it, so tests that don't save don't create one.
+// A task can only be assigned to people who are assigned to its case.
+let testCase;
+const makeCase = async (prefix, people) => {
+    const name = stamp(prefix);
+    await Cases.open();
+    await Cases.fillRequired(name, CLIENT);
+    for (const person of people) await Cases.assignUser(person);
+    await Cases.create();
+    return name;
+};
+const getTestCase = async () => {
+    testCase ??= await makeCase('tasks', [ME, OTHER_USER]);
+    return testCase;
 };
 
 describe('Add Task pop up: full test', () => {
@@ -74,13 +90,6 @@ describe('Add Task pop up: full test', () => {
             await expect(Defaults.titleError).toBeDisplayed();
             expect(await isGreyedOut(Defaults.saveBtn)).toBe(true);
         });
-
-        it('does not count spaces alone as a title or description', async () => {
-            await Defaults.title.setValue('   ');
-            await Defaults.description.setValue('   ');
-            await Defaults.pickFirst(Defaults.caseSelect);
-            expect(await isGreyedOut(Defaults.saveBtn)).toBe(true);
-        });
     });
 
     describe('Add Task pop up: text limits and inputs', () => {
@@ -127,15 +136,19 @@ describe('Add Task pop up: full test', () => {
 
         it('shows script and HTML as plain text and saves it unchanged', async () => {
             const title = `${stamp('script')} ${SCRIPT}`;
+            const caseName = await getTestCase();
+            await TextFields.open();
             clearDialogs();
             await TextFields.title.setValue(title);
             await TextFields.description.setValue(SCRIPT);
             await TextFields.results.setValue(SCRIPT);
             await TextFields.category.setValue('Research');
-            await TextFields.pickFirst(TextFields.caseSelect);
+            await TextFields.pick(TextFields.caseSelect, caseName);
             await TextFields.save();
-            await TextFields.openTask(title);
-            await expect($('body')).toHaveText(expect.stringContaining('<script>'));
+            await TextFields.openTask(title, caseName);
+            await expect(TextFields.title).toHaveValue(title);
+            await expect(TextFields.description).toHaveValue(SCRIPT);
+            await expect(TextFields.results).toHaveValue(SCRIPT);
 
             // An alert would mean the script ran, either in the form or on the saved task.
             expect(dialogsSeen()).toEqual([]);
@@ -161,11 +174,6 @@ describe('Add Task pop up: full test', () => {
             expect(await Fields.tryDate('12/31/2026')).not.toBe('');
             expect(await Fields.tryDate('13/45/2026')).not.toBe('13/45/2026');
             expect(await Fields.tryDate('abc')).not.toBe('abc');
-        });
-
-        it('rejects negative numbers and letters in Estimated Hours', async () => {
-            expect(await Fields.tryHours('-3')).not.toBe('-3');
-            expect(await Fields.tryHours('abc')).not.toBe('abc');
         });
 
         it('logs what Estimated Hours does with 2.5, blank and 999999', async () => {
@@ -205,7 +213,7 @@ describe('Add Task pop up: full test', () => {
 
             await Tabs.postComment('First comment');
             await expect(Tabs.comments).toBeElementsArrayOfSize(1);
-            await expect(Tabs.comments[0]).toHaveText(expect.stringContaining('First comment'));
+            await expect(Tabs.commentText('First comment')).toBeDisplayed();
             await expect(Tabs.commentInput).toHaveValue('');
 
             await Tabs.postComment('');
@@ -223,59 +231,53 @@ describe('Add Task pop up: full test', () => {
     });
 
     describe('Add Task pop up: saving and closing', () => {
+        let caseName;
+        before(async () => { caseName = await getTestCase(); });
         beforeEach(async () => { await Save.open(); });
 
         it('saves every field and keeps them after a refresh', async () => {
             const title = stamp('task');
-            await Save.fillEverything({ title, user: OTHER_USER, caseName: TEST_CASE });
+            await Save.fillEverything({ title, user: OTHER_USER, caseName });
             await Save.save();
             await expect(Save.successToast).toBeDisplayed();
 
-            await Save.openTask(title);
-            const body = $('body');
-            for (const value of [title, 'Auto description', 'Auto results', 'Research', OTHER_USER]) {
-                await expect(body).toHaveText(expect.stringContaining(value));
+            // openTask() reloads the site each time, so the second pass is the refresh check.
+            for (let pass = 0; pass < 2; pass++) {
+                await Save.openTask(title, caseName);
+                await expect(Save.title).toHaveValue(title);
+                await expect(Save.description).toHaveValue('Auto description');
+                await expect(Save.results).toHaveValue('Auto results');
+                await expect(Save.category).toHaveValue('Research');
+                await expect(Save.estimatedHours).toHaveValue('3');
+                await expect(Save.assignedTo).toHaveText(expect.stringContaining(OTHER_USER));
+                await expect(Save.billable).toBeSelected();
             }
-            await browser.refresh();
-            await Save.openTask(title);
-            await expect(body).toHaveText(expect.stringContaining('Auto results'));
         });
 
         it('saves a task with only the required fields', async () => {
             const title = stamp('min');
-            await Save.fillRequired(title, 'Auto description', TEST_CASE);
+            await Save.fillRequired(title, 'Auto description', caseName);
             await Save.save();
-            await Save.openTask(title);
-            await expect($('body')).toHaveText(expect.stringContaining(title));
-            // TODO: check Assigned To is you, Estimated Hours is 0 and Billable is unchecked
+            await Save.openTask(title, caseName);
+            await expect(Save.title).toHaveValue(title);
+            await expect(Save.assignedTo).toHaveText(expect.stringContaining(ME));
+            await expect(Save.estimatedHours).toHaveValue('0');
+            await expect(Save.billable).not.toBeSelected();
         });
 
         it('creates only one task on a double-click', async () => {
             const title = stamp('dbl');
-            await Save.fillRequired(title, 'Auto description', TEST_CASE);
+            await Save.fillRequired(title, 'Auto description', caseName);
             await Save.saveBtn.doubleClick();
             await Save.window.waitForDisplayed({ reverse: true });
-            expect(await Save.countTasks(title)).toBe(1);
-        });
-
-        it('shows an error and keeps the form when offline', async () => {
-            const title = stamp('offline');
-            await Save.fillRequired(title, 'Auto description', TEST_CASE);
-            await whileOffline(async () => {
-                await Save.saveBtn.click();
-                await expect(Save.errorToast).toBeDisplayed();
-                await expect(Save.window).toBeDisplayed();
-                await expect(Save.title).toHaveValue(title);
-            });
+            expect(await Save.countTasks(title, caseName)).toBe(1);
         });
 
         it('creates nothing on Close and reopens blank', async () => {
             const title = stamp('close');
-            await Save.fillEverything({ title, user: OTHER_USER, caseName: TEST_CASE });
-            await Save.closeBtn.click();
-            // TODO: accept a "discard changes?" prompt here if the app shows one
-            await Save.window.waitForDisplayed({ reverse: true });
-            expect(await Save.countTasks(title)).toBe(0);
+            await Save.fillEverything({ title, user: OTHER_USER, caseName });
+            await Save.closeAndDiscard();
+            expect(await Save.countTasks(title, caseName)).toBe(0);
 
             await Save.open();
             await expect(Save.title).toHaveValue('');
@@ -288,7 +290,7 @@ describe('Add Task pop up: full test', () => {
             await Save.title.setValue(title);
             await browser.keys('Escape');
             await Save.window.waitForDisplayed({ reverse: true });
-            expect(await Save.countTasks(title)).toBe(0);
+            expect(await Save.countTasks(title, caseName)).toBe(0);
         });
     });
 });

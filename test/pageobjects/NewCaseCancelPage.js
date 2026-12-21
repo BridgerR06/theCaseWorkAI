@@ -1,14 +1,14 @@
 // Cancel, leaving the window, and Apply Template with no templates (New Case pop up).
 
 import { NewCasePage } from './NewCasePage.js';
-import { NEW_CASE as S } from './Selectors.js';
+import { NEW_CASE as S, COMMON as C } from './Selectors.js';
 import { dialogShown } from './Helpers.js';
 
 class NewCaseCancelPage extends NewCasePage {
     get noTemplates() { return $(S.noTemplates); }
     get templateOptions() { return $$(S.templateOptions); }
-    get discardPrompt() { return $(S.discardPrompt); }
-    get discardConfirm() { return $(S.discardConfirm); }
+    get discardPrompt() { return $(C.discardPrompt); }
+    get discardConfirm() { return $(C.discardConfirm); }
     get noteText() { return $(S.noteText); }
     get noteCount() { return $(S.noteCount); }
     get addNote() { return $(S.addNote); }
@@ -42,15 +42,6 @@ class NewCaseCancelPage extends NewCasePage {
         await this.overview.setValue('Auto overview');
         await this.noteText.setValue('Auto note');
         await this.addNote.click();
-    }
-
-    /** How many cases in the case list have this name. */
-    async countCases(name) {
-        await browser.url(S.casesPagePath);
-        const search = $(S.caseListSearch);
-        if (await search.isExisting()) await search.setValue(name);
-        await browser.pause(1000);
-        return (await $$(S.caseRow(name))).length;
     }
 }
 

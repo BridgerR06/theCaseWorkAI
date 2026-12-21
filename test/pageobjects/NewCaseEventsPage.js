@@ -42,7 +42,16 @@ class NewCaseEventsPage extends NewCasePage {
         return boxes.length;
     }
 
-    async deleteEvent(title) { await $(S.deleteEvent(title)).click(); }
+    /** A saved event's row on the case's Events tab. */
+    eventRow(title) { return $(S.eventRow(title)); }
+
+    /** Deletes a saved event from the case's Events tab and answers Yes to "Are you sure?". */
+    async deleteEvent(title) {
+        await $(S.eventRow(title)).moveTo(); // the row's buttons only show under the mouse
+        await $(S.deleteEvent(title)).click();
+        await $(C.confirmYes).click();
+        await $(C.confirmYes).waitForDisplayed({ reverse: true });
+    }
 }
 
 export default new NewCaseEventsPage();

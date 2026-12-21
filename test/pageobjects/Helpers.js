@@ -61,11 +61,13 @@ export const dialogShown = async (type, timeout = 2000) => {
 
 /** Runs `fn` with the network offline and always turns it back on, even if `fn` fails. */
 export const whileOffline = async (fn) => {
-    await browser.throttleNetwork('offline');
+    // Not browser.throttleNetwork(): its 'online' doesn't undo an earlier 'offline'.
+    const [page] = await (await browser.getPuppeteer()).pages();
+    await page.setOfflineMode(true);
     try {
         await fn();
     } finally {
-        await browser.throttleNetwork('online');
+        await page.setOfflineMode(false);
     }
 };
 

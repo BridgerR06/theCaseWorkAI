@@ -3,6 +3,7 @@
 
 import { ADD_TASK as S, COMMON as C } from './Selectors.js';
 import { optionText } from './Helpers.js';
+import Cases from './NewCasePage.js';
 
 export class AddTaskPage {
     get openButton() { return $(S.openButton); }
@@ -69,13 +70,13 @@ export class AddTaskPage {
         await this.window.waitForDisplayed({ reverse: true });
     }
 
-    /** Opens a saved task by its title from where tasks are listed. */
-    async openTask(title) {
-        const search = $(S.taskSearch);
-        if (await search.isExisting()) await search.setValue(title);
-        const row = $(S.taskRow(title));
-        await row.waitForDisplayed();
-        await row.click();
+    /** Opens a saved task by its title from its case's Tasks tab. */
+    async openTask(title, caseName) {
+        await Cases.openCase(caseName);
+        await Cases.openCaseTab('caseTasks');
+        await $(S.taskRow(title)).moveTo(); // the row's buttons only show under the mouse
+        await $(S.editTask(title)).click();
+        await this.title.waitForDisplayed();
     }
 }
 

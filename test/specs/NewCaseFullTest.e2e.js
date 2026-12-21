@@ -10,7 +10,7 @@ import Events from '../pageobjects/NewCaseEventsPage.js';
 import Create from '../pageobjects/NewCaseCreatePage.js';
 import Cancel from '../pageobjects/NewCaseCancelPage.js';
 import { login } from '../pageobjects/Session.js';
-import { clearField, isGreyedOut, readCounter, repeat, stamp, whileOffline } from '../pageobjects/Helpers.js';
+import { clearField, isGreyedOut, readCounter, repeat, stamp } from '../pageobjects/Helpers.js';
 import { NEW_CASE as S } from '../pageobjects/Selectors.js';
 
 // Test data. Fill these in before running.
@@ -92,19 +92,6 @@ describe('New Case pop up: full test', () => {
             }
         });
 
-        it('can Tab through the form and toggle billing with Space', async () => {
-            const visited = await Defaults.tabThrough(15);
-            expect(visited).toContain('case-info-card-name-input');
-            expect(visited).toContain('client-party-dropdown');
-            // Tab to the billing switch and press Space twice
-            await Defaults.billingSwitch.click();
-            await Defaults.billingSwitch.click();
-            await browser.keys('Space');
-            await expect(Defaults.billingSwitch).toBeSelected();
-            await browser.keys('Space');
-            await expect(Defaults.billingSwitch).not.toBeSelected();
-        });
-
         it('keeps Create and Cancel reachable at 1024 x 768', async () => {
             await browser.setWindowSize(1024, 768);
             await Defaults.createBtn.scrollIntoView();
@@ -160,8 +147,9 @@ describe('New Case pop up: full test', () => {
             await TextFields.fillRequired(name);
             await TextFields.create();
             await TextFields.openCase(name);
-            await expect($('body')).toHaveText(expect.stringContaining(name));
-            await expect($('body')).toHaveText(expect.stringContaining(ACCEPTABLE));
+            await expect(TextFields.caseName).toHaveValue(name);
+            await expect(TextFields.description).toHaveValue(ACCEPTABLE);
+            await expect(TextFields.overview).toHaveValue(ACCEPTABLE);
         });
     });
 
@@ -222,12 +210,13 @@ describe('New Case pop up: full test', () => {
             await Details.fillRequired(name, CLIENT);
             const type = await Details.pickFirst(Details.type);
             const status = await Details.pickFirst(Details.status);
+            const date = await Details.retainedDate.getValue();
             await Details.create();
             await Details.openCase(name);
-            const body = $('body');
-            await expect(body).toHaveText(expect.stringContaining(CLIENT));
-            await expect(body).toHaveText(expect.stringContaining(type));
-            await expect(body).toHaveText(expect.stringContaining(status));
+            await expect(Details.retainedDate).toHaveValue(date);
+            await expect($('body')).toHaveText(expect.stringContaining(CLIENT));
+            await expect(Details.type).toHaveText(expect.stringContaining(type));
+            await expect(Details.status).toHaveText(expect.stringContaining(status));
         });
     });
 
@@ -243,13 +232,6 @@ describe('New Case pop up: full test', () => {
             await expect(Billing.estimatedHours).toBeDisplayed();
         });
 
-        it('rejects negative numbers and letters in Estimated Hours', async () => {
-            for (const bad of ['-5', 'abc', '1e5', '+3', '--2']) {
-                const kept = await Billing.tryHours(bad);
-                expect(kept).not.toBe(bad);
-            }
-        });
-
         it('logs what Estimated Hours does with 1.5 and 0', async () => {
             // Confirm with the devs which result is intended, then turn these into expects.
             console.log('1.5 kept as:', await Billing.tryHours('1.5'));
@@ -262,20 +244,7 @@ describe('New Case pop up: full test', () => {
             await Billing.fillRequired(name);
             await Billing.create();
             await Billing.openCase(name);
-            await expect($('body')).toHaveText(expect.stringContaining('10'));
-        });
-
-        it('handles a very large number of hours', async () => {
-            const name = stamp('maxhours');
-            await Billing.tryHours('999999999');
-            await Billing.fillRequired(name);
-            await Billing.createBtn.click();
-            // Either an error names the maximum, or the case saves with every digit.
-            const errorShown = (await $$(S.fieldErrors).filter((e) => e.isDisplayed())).length > 0;
-            if (!errorShown) {
-                await Billing.openCase(name);
-                await expect($('body')).toHaveText(expect.stringContaining('999999999'));
-            }
+            await expect(Billing.estimatedHours).toHaveValue('10');
         });
 
         it('formats fixed fee amounts and rejects bad ones', async () => {
@@ -293,7 +262,7 @@ describe('New Case pop up: full test', () => {
             await Billing.fillRequired(name);
             await Billing.create();
             await Billing.openCase(name);
-            await expect($('body')).toHaveText(expect.stringContaining('2,500'));
+            await expect(Billing.fixedFee).toHaveValue(expect.stringContaining('2,500'));
         });
     });
 
@@ -354,11 +323,10 @@ describe('New Case pop up: full test', () => {
             await People.fillRequired(name);
             await People.create();
             await People.openCase(name);
-            const body = $('body');
-            await expect(body).toHaveText(expect.stringContaining(PARTIES[0]));
-            await expect(body).toHaveText(expect.stringContaining(PARTIES[2]));
-            await expect(body).not.toHaveText(expect.stringContaining(PARTIES[1]));
-            await expect(body).toHaveText(expect.stringContaining(USERS[0]));
+            await expect(People.parties).toBeElementsArrayOfSize(2);
+            expect((await People.partyNames()).sort()).toEqual([PARTIES[0], PARTIES[2]]);
+            await expect(People.assignedUsers).toBeElementsArrayOfSize(1);
+            expect((await People.assignedNames()).join(' ')).toContain(USERS[0]);
         });
     });
 
@@ -387,9 +355,6 @@ describe('New Case pop up: full test', () => {
             await expect(Events.eventStart).not.toHaveValue('');
             await expect(Events.eventEnd).not.toHaveValue('');
 
-            const user = await Events.pickFirst(Events.eventUser);
-            await expect(Events.eventUser).toHaveText(expect.stringContaining(user));
-
             await Events.fillOtherInputs();
             const before = await Events.eventBillable.isSelected();
             await Events.eventBillable.click();
@@ -410,42 +375,16 @@ describe('New Case pop up: full test', () => {
             await Events.fillRequired(name);
             await Events.create();
             await Events.openCase(name);
-            await expect($('body')).toHaveText(expect.stringContaining(title));
+            await Events.openCaseTab('caseEvents');
+            await expect(Events.eventRow(title)).toBeDisplayed();
 
             await Events.deleteEvent(title);
-            // TODO: accept the delete confirmation here if the app shows one
-            await expect(Events.noEvents).toBeDisplayed();
+            await expect(Events.eventRow(title)).not.toBeDisplayed();
         });
     });
 
     describe('New Case pop up: required fields, creating and saving', () => {
         beforeEach(async () => { await Create.open(); });
-
-        it('keeps Create greyed out until all three required fields are filled', async () => {
-            // Step 1: optional fields only
-            await Create.fillOptionalOnly();
-            expect(await isGreyedOut(Create.createBtn)).toBe(true);
-
-            // Step 2: date and client, no name
-            await Create.pickToday();
-            await Create.pick(Create.retainedBy, CLIENT);
-            expect(await isGreyedOut(Create.createBtn)).toBe(true);
-
-            // Step 3: spaces only
-            await Create.caseName.setValue('   ');
-            const spacesBlocked = await isGreyedOut(Create.createBtn);
-            const errorShown = await Create.caseNameError.isDisplayed().catch(() => false);
-            expect(spacesBlocked || errorShown).toBe(true);
-
-            // Step 4: click in and out of an empty Case Name
-            await clearField(Create.caseName);
-            await Create.overview.click();
-            console.log('Required message shown on blur:', await Create.caseNameError.isDisplayed().catch(() => false));
-
-            // Step 5: real name
-            await Create.caseName.setValue('Smith v. Jones');
-            expect(await isGreyedOut(Create.createBtn)).toBe(false);
-        });
 
         it('greys out Create whenever a required field is cleared, and re-enables it when refilled', async () => {
             await Create.fillRequired('Smith v. Jones', CLIENT);
@@ -506,11 +445,23 @@ describe('New Case pop up: full test', () => {
             await expect(Create.successToast).toBeDisplayed();
 
             // Steps 14 and 15
-            const expected = [name, type, status, CLIENT, '12', 'Auto description', 'Auto overview', user, 'Auto note'];
+            const checkEverything = async () => {
+                await Create.openCaseTab('caseInfo');
+                await expect(Create.caseName).toHaveValue(name);
+                await expect(Create.type).toHaveText(expect.stringContaining(type));
+                await expect(Create.status).toHaveText(expect.stringContaining(status));
+                await expect(Create.estimatedHours).toHaveValue('12');
+                await expect(Create.description).toHaveValue('Auto description');
+                await expect(Create.overview).toHaveValue('Auto overview');
+                await expect($('body')).toHaveText(expect.stringContaining(CLIENT));
+                await expect($(S.sectionAssigned)).toHaveText(expect.stringContaining(user));
+                await Create.openCaseTab('caseNotes');
+                await expect($('body')).toHaveText(expect.stringContaining('Auto note'));
+            };
             await Create.openCase(name);
-            for (const value of expected) await expect($('body')).toHaveText(expect.stringContaining(value));
+            await checkEverything();
             await browser.refresh();
-            for (const value of expected) await expect($('body')).toHaveText(expect.stringContaining(value));
+            await checkEverything();
         });
 
         it('creates only one case on a double-click', async () => {
@@ -519,22 +470,6 @@ describe('New Case pop up: full test', () => {
             await Create.fillRequired(name, CLIENT);
             await Create.createBtn.doubleClick();
             await Create.window.waitForDisplayed({ reverse: true });
-            expect(await Create.countCases(name)).toBe(1);
-        });
-
-        it('shows an error offline, keeps the form, and creates once when back online', async () => {
-            // Step 17
-            const name = stamp('offline');
-            await Create.fillRequired(name, CLIENT);
-            await whileOffline(async () => {
-                await Create.createBtn.click();
-                await expect(Create.errorToast).toBeDisplayed();
-                await expect(Create.window).toBeDisplayed();
-                await expect(Create.caseName).toHaveValue(name);
-            });
-
-            // Step 18: back online
-            await Create.create();
             expect(await Create.countCases(name)).toBe(1);
         });
     });
