@@ -14,7 +14,7 @@ import { clearField, isGreyedOut, readCounter, repeat, stamp, whileOffline } fro
 import { NEW_CASE as S } from '../pageobjects/Selectors.js';
 
 // Test data. Fill these in before running.
-const CLIENT = 'ale';                                  // TODO: the test client
+const CLIENT = 'BR Project Testing';                   // the test client
 const USERS = ['User One', 'User Two', 'User Three'];  // TODO: three real users
 const EXPECTED_TYPES = [];                             // TODO: the case types the devs agreed on
 const EXPECTED_STATUSES = [];                          // TODO: the statuses the devs agreed on

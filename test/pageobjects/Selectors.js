@@ -24,8 +24,9 @@ export const COMMON = {
     calendarNext: '.fui-CalendarDay button[title^="Go to next month"]',
     calendarPrev: '.fui-CalendarDay button[title^="Go to previous month"]',
     // Exact text match: $() throws if more than one element matches, so "contains" would
-    // break on a short name like "ale" that is part of several options.
-    option: (text) => `//*[@role="option"][normalize-space()="${text}"]`,
+    // break if "BR Project Testing" were also part of a longer name.
+    // Clients show their initials before the name, so this also matches on the name alone.
+    option: (text) => `//*[@role="option"][normalize-space()="${text}" or .//*[contains(@class,"fui-Persona__primaryText")][normalize-space()="${text}"]]`,
     // Matches EVERY option. Use with $$(), e.g. $$(C.options)[0]; never with $().
     // Skips the "Add New ..." choice at the top, which isn't a real value.
     options: '[role="option"]:not([data-testid*="add-new"])',

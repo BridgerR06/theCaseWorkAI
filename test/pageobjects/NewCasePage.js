@@ -3,6 +3,7 @@
 // picking options and creating a case work the same in every test.
 
 import { NEW_CASE as S, COMMON as C } from './Selectors.js';
+import { optionText } from './Helpers.js';
 
 export class NewCasePage {
     get openButton() { return $(S.openButton); }
@@ -44,7 +45,7 @@ export class NewCasePage {
         await dropdown.click();
         const opt = $$(C.options)[0];
         await opt.waitForDisplayed();
-        const text = await opt.getText();
+        const text = await optionText(await opt);
         await opt.click();
         return text;
     }

@@ -2,7 +2,7 @@
 
 import { AddTaskPage } from './AddTaskPage.js';
 import { COMMON as C } from './Selectors.js';
-import { clearField } from './Helpers.js';
+import { clearField, optionText } from './Helpers.js';
 
 class AddTaskFieldsPage extends AddTaskPage {
     get options() { return $$(C.options); }
@@ -10,7 +10,7 @@ class AddTaskFieldsPage extends AddTaskPage {
     async listOptions(dropdown) {
         await dropdown.click();
         await this.options[0].waitForDisplayed();
-        const texts = await this.options.map((o) => o.getText());
+        const texts = await this.options.map((o) => optionText(o));
         // Click the dropdown again to close it: Escape could close the whole pop up.
         await dropdown.click();
         await this.options[0].waitForDisplayed({ reverse: true });

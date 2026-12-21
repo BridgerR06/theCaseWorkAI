@@ -2,6 +2,7 @@
 
 import { NewCasePage } from './NewCasePage.js';
 import { NEW_CASE as S, COMMON as C } from './Selectors.js';
+import { optionText } from './Helpers.js';
 
 class NewCaseDetailsPage extends NewCasePage {
     get calendarToday() { return $(C.calendarToday); }
@@ -17,7 +18,7 @@ class NewCaseDetailsPage extends NewCasePage {
     async listOptions(dropdown) {
         await dropdown.click();
         await this.options[0].waitForDisplayed();
-        const texts = await this.options.map((o) => o.getText());
+        const texts = await this.options.map((o) => optionText(o));
         // Click the dropdown again to close it: Escape could close the whole pop up.
         await dropdown.click();
         await this.options[0].waitForDisplayed({ reverse: true });

@@ -17,6 +17,10 @@ export const readCounter = async (el) => {
     return { used, max };
 };
 
+/** The text of a dropdown option, without the initials that show before a client's name. */
+export const optionText = (option) =>
+    browser.execute((el) => (el.querySelector('.fui-Persona__primaryText') || el).innerText.trim(), option);
+
 /** Clears a field reliably (clearValue sometimes leaves React inputs untouched). */
 export const clearField = async (el) => {
     await el.click();
