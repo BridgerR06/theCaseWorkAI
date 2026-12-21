@@ -7,7 +7,7 @@ import { clearField } from './Helpers.js';
 class NewCaseTextFieldsPage extends NewCasePage {
     get noteText() { return $(S.noteText); }
     get noteCount() { return $(S.noteCount); }
-    get caseNameError() { return $(`${S.caseName} ~ .field-error`); } // TODO: Case Name error message
+    get caseNameError() { return $(S.caseNameError); }
 
     /** The three limited boxes, with their counters and limits. */
     get limitedFields() {

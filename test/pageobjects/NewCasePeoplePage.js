@@ -11,19 +11,15 @@ class NewCasePeoplePage extends NewCasePage {
     get assignedUsers() { return $$(S.assignedUsers); }
 
     get addAffiliated() { return $(S.addAffiliated); }
-    get partyName() { return $(S.partyName); }
-    get partyRole() { return $(S.partyRole); }
     get partySave() { return $(S.partySave); }
     get partyCancel() { return $(S.partyCancel); }
-    get partyErrors() { return $$(S.partyErrors); }
     get parties() { return $$(S.parties); }
-    get duplicateWarning() { return $(S.duplicateWarning); }
 
     /** Assigns one user by name. */
     async assignUser(name) {
         await this.assignCase.click();
         await this.userPicker.waitForDisplayed();
-        await $(C.option(name)).click();
+        await $(S.pickerPerson(name)).click();
         await this.userPickerConfirm.click();
         await this.userPicker.waitForDisplayed({ reverse: true });
     }
@@ -32,18 +28,28 @@ class NewCasePeoplePage extends NewCasePage {
 
     async assignedNames() { return this.assignedUsers.map((u) => u.getText()); }
 
-    /** Adds an affiliated party with a name and role. */
-    async addParty(name, role) {
-        await this.addAffiliated.click();
-        await this.partyName.waitForDisplayed();
-        await this.partyName.setValue(name);
-        await this.pick(this.partyRole, role);
-        await this.partySave.click();
+    /** Names offered in the open user or party picker. People already added are left out. */
+    async pickerNames() {
+        await $$(S.pickerNames)[0].waitForDisplayed();
+        return $$(S.pickerNames).map((n) => n.getText());
     }
 
-    async removeParty(name) { await $(S.removeParty(name)).click(); }
+    /** Adds an existing client or 3rd party as an affiliated party. */
+    async addParty(name) {
+        await this.addAffiliated.click();
+        await $(S.pickerPerson(name)).click();
+        await this.partySave.click();
+        await this.partySave.waitForDisplayed({ reverse: true });
+    }
 
-    async partyTexts() { return this.parties.map((p) => p.getText()); }
+    /** Removes a party and answers Yes to "Are you sure?". */
+    async removeParty(name) {
+        await $(S.removeParty(name)).click();
+        await $(C.confirmYes).click();
+        await $(C.confirmYes).waitForDisplayed({ reverse: true });
+    }
+
+    async partyNames() { return $$(S.partyAvatars).map((a) => a.getAttribute('aria-label')); }
 }
 
 export default new NewCasePeoplePage();

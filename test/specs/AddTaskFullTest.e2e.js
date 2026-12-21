@@ -13,7 +13,7 @@ import {
 
 // Test data. Fill these in before running.
 const ME = 'Bridger Radke';     // TODO: the logged-in user's display name
-const OTHER_USER = 'User Two';  // TODO: another real user
+const OTHER_USER = 'Jeffrey Nielsen'; // another real user
 const TEST_CASE = undefined;    // TODO: a case name, or leave undefined to pick the first
 const SCRIPT = '<script>alert(1)</script> <b>x</b>';
 

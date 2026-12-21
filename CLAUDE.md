@@ -22,7 +22,7 @@ If converting to TypeScript, the skill suggests: `npm init wdio@latest . -- --ye
 - WebdriverIO v10, local runner, Mocha (BDD, 60s test timeout), Chrome only, `spec` reporter, `waitforTimeout` 10s.
 - Two specs, each covering one pop up of the CaseWork app: `NewCaseFullTest.e2e.js` and `AddTaskFullTest.e2e.js`. Each logs in once in `before` via `Session.js` → `LoginPage.js`.
 - Page objects: `NewCasePage.js` / `AddTaskPage.js` are base classes (open the pop up, `pick`, `pickFirst`, save/create); one subclass per test area (`NewCaseBillingPage.js`, `AddTaskTabsPage.js`, …). Each module exports a singleton instance; the base classes are also exported as named classes for extending.
-- **All selectors live in `Selectors.js`** (`LOGIN`, `COMMON`, `NEW_CASE`, `ADD_TASK`). Most are placeholder `data-testid`s marked TODO; change them there only.
+- **All selectors live in `Selectors.js`** (`LOGIN`, `COMMON`, `NEW_CASE`, `ADD_TASK`). They were checked against the live site, except the few still marked TODO; change them there only.
 - `Helpers.js`: `stamp()` names test records `AUTO <prefix> <timestamp>`; `clearField()` (React-safe clear); `readCounter()`; `isGreyedOut()`; `whileOffline()` (always restores the network); dialog tracking (`watchDialogs`, `dialogsSeen`, `dialogShown`).
 - `$()` is strict in WDIO v10: it throws if a selector matches more than one element. Use `$$(sel)[0]` for "first of many" (e.g. `$$(C.options)[0]`).
 - Browser dialogs are auto-dismissed unless listened for; `login()` registers a listener that records and accepts them. Don't use `isAlertOpen()`/`acceptAlert()`.

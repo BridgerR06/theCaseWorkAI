@@ -1,8 +1,11 @@
 // Every selector for the New Case and Add Task tests lives here.
-// The data-testid values are PLACEHOLDERS. When you get the real selectors,
-// change them here and nothing else needs to move.
+// They were checked against the live site. Any still marked TODO is a placeholder.
 
 const tid = (id) => `[data-testid="${id}"]`;
+// The same, but only inside the open pop up (some ids are also on the page behind it).
+const inDialog = (inner) => `[role="dialog"] ${inner}`;
+const dialogWith = (id) => `[role="dialog"]:has([data-testid="${id}"])`;
+const dialogTab = (name) => `//*[@role="dialog"]//button[@role="tab"][contains(., "${name}")]`;
 // Finds `inner` in the same labelled field (label, input, hint) as the element with this data-testid.
 const inField = (id, inner) => `.fui-Field:has([data-testid="${id}"]) ${inner}`;
 
@@ -30,15 +33,17 @@ export const COMMON = {
     // Matches EVERY option. Use with $$(), e.g. $$(C.options)[0]; never with $().
     // Skips the "Add New ..." choice at the top, which isn't a real value.
     options: '[role="option"]:not([data-testid*="add-new"])',
-    successToast: tid('toast-success'),
-    errorToast: tid('toast-error'),
+    confirmYes: tid('confirmation-dialog-confirm-button'), // "Are you sure?" pop up
+    successToast: tid('toast-success'), // TODO: needs a save to see it
+    errorToast: tid('toast-error'), // TODO
 };
 
 export const NEW_CASE = {
     casesPagePath: 'cases', // https://app.thecasework.com/cases
     openButton: tid('cases-page-create-case-button'),
-    // The window itself has no data-testid, so its "New Case" heading shows whether it's open.
-    window: '//span[contains(@class,"fui-Title2")][normalize-space()="New Case"]',
+    // Cancel is only there while the window is open. The heading can't be used for this,
+    // because it changes from "New Case" to the case name as you type it.
+    window: tid('add-case-cancel-button'),
     title: '//span[contains(@class,"fui-Title2")][normalize-space()="New Case"]',
 
     // Header buttons
@@ -48,10 +53,10 @@ export const NEW_CASE = {
 
     // Section headings
     sectionCaseInfo: tid('case-info-card'),
-    sectionAssigned: tid('section-assigned-to'),
-    sectionAffiliated: tid('section-affiliated-parties'),
-    sectionNotes: tid('section-notes'),
-    sectionEvents: tid('section-events'),
+    sectionAssigned: tid('case-assigned-to-card'),
+    sectionAffiliated: tid('case-affiliated-parties-card'),
+    sectionNotes: '//*[contains(@class,"fui-InfoLabel__label")][normalize-space()="Notes"]',
+    sectionEvents: '//*[contains(@class,"fui-InfoLabel__label")][normalize-space()="Events"]',
 
     // Case Info fields
     caseName: tid('case-info-card-name-input'),
@@ -75,122 +80,121 @@ export const NEW_CASE = {
     billedHourlyLabel: '//*[@data-testid="case-info-card"]//span[normalize-space()="Billed Hourly"]',
     fixedFeeLabel: inField('case-info-card-fixed-fee-switch', '.fui-Switch__label'),
     estimatedHours: tid('case-info-card-estimated-hours-input'),
-    fixedFee: tid('fixed-fee'),
+    fixedFee: tid('case-info-card-fixed-fee-input'),
 
     // Contacts card
     contactsCard: '//*[@data-testid="case-info-card"]//span[text()="Contacts"]',
-    contactItems: tid('contact-item'),
-    addContact: tid('party-control-add-contact-button'),
-    contactSlider: tid('contact-create-slider'),
-    contactName: tid('contact-name'),
-    contactCreate: tid('contact-create'),
-    contactCancel: tid('contact-cancel'),
+    contactItems: tid('contact-item'), // TODO: needs a client that has a contact
+    addContact: '[data-testid="case-info-card"] [data-testid="party-control-add-contact-button"]',
+    contactSlider: tid('select-contacts-create-new-contact-link'),
+    contactName: tid('select-contacts-name-input'),
+    contactCreate: tid('select-contacts-submit-button'),
+    contactCancel: tid('select-contacts-cancel-button'),
 
     // Assigned To
-    assignCase: tid('assign-case'),
-    userPicker: tid('user-picker'),
-    userPickerConfirm: tid('user-picker-confirm'),
-    userPickerClose: tid('user-picker-close'),
-    assignedUsers: tid('assigned-user'),
-    removeAssigned: (name) => `//*[@data-testid="assigned-user"][contains(., "${name}")]//button`,
+    assignCase: tid('case-assigned-to-add-btn'),
+    userPicker: dialogWith('select-users-dialog-submit'),
+    userPickerConfirm: tid('select-users-dialog-submit'),
+    userPickerClose: tid('select-users-dialog-cancel'),
+    assignedUsers: '[data-testid="case-assigned-to-content"] .fui-Persona',
+    removeAssigned: (name) => `//*[@data-testid="case-assigned-to-card"]//*[contains(@class,"fui-Persona__primaryText")][normalize-space()="${name}"]/following::button[@data-testid="person-control-delete-button"][1]`,
+    pickerPerson: (name) => `//*[@role="dialog"]//*[contains(@class,"fui-Persona__primaryText")][normalize-space()="${name}"]`,
+    pickerNames: inDialog('.fui-Persona__primaryText'), // everyone offered in an open picker
 
     // Affiliated Parties
-    addAffiliated: tid('add-affiliated-party'),
-    partyName: tid('party-name'),
-    partyRole: tid('party-role'),
-    partySave: tid('party-save'),
-    partyCancel: tid('party-cancel'),
-    partyErrors: '.party-form .field-error', // TODO
-    parties: tid('affiliated-party'),
-    removeParty: (name) => `//*[@data-testid="affiliated-party"][contains(., "${name}")]//button`,
-    duplicateWarning: tid('duplicate-warning'),
+    addAffiliated: tid('case-affiliated-parties-add-btn'),
+    partySave: tid('affiliated-party-dialog-add-party-button'),
+    partyCancel: tid('affiliated-party-dialog-cancel-button'),
+    parties: '[data-testid="case-affiliated-parties-card"] [data-testid="party-control-dismiss-button"]', // one per party
+    partyAvatars: '[data-testid="case-affiliated-parties-card"] .fui-Avatar[aria-label]', // labelled with the party's name
+    removeParty: (name) => `//*[@data-testid="case-affiliated-parties-card"]//span[text()="${name}"]/following::button[@data-testid="party-control-dismiss-button"][1]`,
 
     // Notes
-    noteText: tid('note-text'),
-    noteCount: tid('note-count'),
-    addNote: tid('add-note'),
+    noteText: tid('case-note-input'),
+    noteCount: inField('case-note-input', '.fui-Field__hint'),
+    addNote: tid('case-note-add-button'),
 
     // Events
     noEvents: '//*[text()[normalize-space()="No Events Scheduled yet"]]', // the element holding the text itself
-    addEvent: tid('add-event'),
-    eventForm: tid('event-form'),
-    eventTitle: tid('event-title'),
-    eventStart: tid('event-start'),
-    eventEnd: tid('event-end'),
-    eventUser: tid('event-user'),
-    eventOtherInputs: '[data-testid="event-form"] input[type="text"]:not([data-testid="event-title"])', // TODO
-    eventBillable: tid('event-billable'),
-    eventCheckboxes: '[data-testid="event-form"] input[type="checkbox"]:not([data-testid="event-billable"])', // TODO
-    eventDiscussion: tid('event-discussion-tab'),
-    eventComment: tid('event-comment'),
-    eventSave: tid('event-save'),
-    eventErrors: '[data-testid="event-form"] .field-error', // TODO
-    fieldErrors: '.field-error', // TODO: any field error message in the window (use with $$)
-    eventItems: tid('event-item'),
-    deleteEvent: (title) => `//*[@data-testid="event-item"][contains(., "${title}")]//button[@aria-label="Delete"]`,
+    addEvent: tid('case-events-add-event-btn'),
+    eventForm: dialogWith('event-save-button'),
+    eventTitle: tid('editable-label-event'),
+    eventStart: inDialog('input[name="startDateTime"]'),
+    eventEnd: inDialog('input[name="endDateTime"]'),
+    eventUser: inDialog('[data-testid="user-filter-menu"]'),
+    eventOtherInputs: inDialog('input[type="text"]:not([role="combobox"]):not([data-testid="editable-label-event"])'),
+    eventBillable: inDialog('input[name="billable"]'),
+    eventCheckboxes: inDialog('input[type="checkbox"]:not([name="billable"])'),
+    eventDiscussion: dialogTab('Discussion'),
+    eventComment: inDialog('[data-testid="case-note-input"]'),
+    eventSave: tid('event-save-button'),
+    eventErrors: inDialog('.fui-Field__validationMessage'),
+    fieldErrors: '.fui-Field__validationMessage', // any field error message (use with $$)
+    eventItems: tid('event-item'), // TODO: needs a saved event
+    deleteEvent: (title) => `//*[@data-testid="event-item"][contains(., "${title}")]//button[@aria-label="Delete"]`, // TODO: needs a saved event
 
     // Case list and opened case
-    caseListSearch: tid('case-search'),
-    caseRow: (name) => `//*[@data-testid="case-row"][contains(., "${name}")]`,
-    caseHeaderName: tid('case-header-name'),
+    caseListSearch: tid('search-input'),
+    caseRow: (name) => `//*[@role="gridcell"]//button[contains(@class,"fui-Link")][contains(., "${name}")]`, // the name link in the list
+    caseHeaderName: '.fui-Title2',
 
     // Casey AI button
-    caseyButton: tid('casey-button'),
-    caseyPanel: tid('casey-panel'),
+    caseyButton: 'button[aria-label="Open theCaseWork Copilot"]',
+    caseyPanel: 'textarea[aria-label="Message theCaseWork Copilot"]',
 
     // Required fields and Create
-    caseNameError: tid('case-name-error'),
-    retainedDateClear: tid('retained-date-clear'),
+    caseNameError: inField('case-info-card-name-input', '.fui-Field__validationMessage'),
+    retainedDateClear: tid('retained-date-clear'), // the app has no clear button here, so tests delete the text
     retainedByClear: '[data-testid="client-party-dropdown"] + button[aria-label="Clear selection"]',
 
     // Cancel and templates
-    noTemplates: tid('no-templates'),
-    templateOptions: tid('template-option'),
-    discardPrompt: tid('discard-prompt'),
-    discardConfirm: tid('discard-confirm'),
+    noTemplates: tid('add-case-apply-template-no-templates'),
+    templateOptions: '[role="menu"] [role="menuitem"]:not([data-testid="add-case-apply-template-no-templates"])',
+    discardPrompt: tid('discard-prompt'), // TODO: the app closed without asking when this was checked
+    discardConfirm: tid('discard-confirm'), // TODO
     clientsPagePath: 'account/clientsParties',
-    clientRow: (name) => `//*[@data-testid="client-row"][contains(., "${name}")]`,
-    clientActiveCases: tid('client-active-cases'), // inside a client row
+    clientRow: (name) => `//*[@role="row"][.//*[contains(@class,"fui-Persona__primaryText")][normalize-space()="${name}"]]`,
+    clientActiveCases: '[role="gridcell"]:nth-of-type(4)', // inside a client row
 };
 
 export const ADD_TASK = {
     homePath: '', // https://app.thecasework.com/ (same as BASE_URL)
-    openButton: tid('add-task-button'),
-    window: tid('add-task-window'),
-    header: tid('add-task-header'),
+    openButton: tid('tasks-card-add-task-button'),
+    window: dialogWith('task-dialog-save-button'),
+    header: inDialog('.fui-DialogTitle'),
 
-    title: tid('task-title'),
-    titleError: tid('task-title-error'),
-    assignedTo: tid('task-assigned-to'),
-    billable: tid('task-billable'),
-    billableLabel: tid('task-billable-label'),
+    title: tid('editable-label-title'),
+    titleError: inDialog('.fui-DialogTitle .fui-Field__validationMessage'),
+    assignedTo: inDialog('[data-testid="user-filter-menu"]'),
+    billable: inDialog('input[name="billable"]'),
+    billableLabel: tid('task-dialog-billable-button'),
 
-    tabDetails: tid('tab-details'),
-    tabDiscussion: tid('tab-discussion'),
-    tabDocuments: tid('tab-documents'),
+    tabDetails: dialogTab('Details'),
+    tabDiscussion: dialogTab('Discussion'),
+    tabDocuments: dialogTab('Documents'),
 
-    description: tid('task-description'),
-    descriptionCount: tid('task-description-count'),
-    descriptionError: tid('task-description-error'),
-    results: tid('task-results'),
-    resultsCount: tid('task-results-count'),
-    dueBy: tid('task-due-by'),
-    dueByIcon: tid('task-due-by-picker'),
-    category: tid('task-category'),
-    estimatedHours: tid('task-estimated-hours'),
-    caseSelect: tid('task-case'),
-    caseError: tid('task-case-error'),
+    description: tid('task-dialog-textarea'),
+    descriptionCount: inField('task-dialog-textarea', '.fui-Field__hint'),
+    descriptionError: inField('task-dialog-textarea', '.fui-Field__validationMessage'),
+    results: tid('task-dialog-results'),
+    resultsCount: inField('task-dialog-results', '.fui-Field__hint'),
+    dueBy: tid('task-dialog-datepicker'),
+    dueByIcon: '[data-testid="task-dialog-datepicker"] + [role="button"]',
+    category: tid('task-dialog-category'),
+    estimatedHours: tid('task-dialog-estimated-hours'),
+    caseSelect: tid('case-filter-menu'),
+    caseError: inField('case-filter-menu', '.fui-Field__validationMessage'),
 
-    saveBtn: tid('task-save'),
-    closeBtn: tid('task-close'),
+    saveBtn: tid('task-dialog-save-button'),
+    closeBtn: tid('task-dialog-cancel-button'),
 
     // Discussion and Documents tabs
-    commentInput: tid('task-comment'),
-    commentPost: tid('task-comment-post'),
-    comments: tid('task-comment-item'),
-    documentsArea: tid('task-documents'),
+    commentInput: inDialog('[data-testid="case-note-input"]'),
+    commentPost: inDialog('[data-testid="case-note-add-button"]'),
+    comments: tid('task-comment-item'), // TODO: needs a posted comment
+    documentsArea: inDialog('[role="grid"]'),
 
     // Where saved tasks are listed
-    taskRow: (title) => `//*[@data-testid="task-row"][contains(., "${title}")]`,
-    taskSearch: tid('task-search'),
+    taskRow: (title) => `//span[contains(@class,"fui-Text")][text()[contains(., "${title}")]]`, // TODO: confirm with a saved task
+    taskSearch: tid('task-search'), // the app has no task search, so tests skip it
 };

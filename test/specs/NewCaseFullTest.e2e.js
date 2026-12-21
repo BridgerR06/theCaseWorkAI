@@ -15,7 +15,9 @@ import { NEW_CASE as S } from '../pageobjects/Selectors.js';
 
 // Test data. Fill these in before running.
 const CLIENT = 'BR Project Testing';                   // the test client
-const USERS = ['User One', 'User Two', 'User Three'];  // TODO: three real users
+const ME = 'Bridger Radke';                            // the logged-in user
+const USERS = [ME, 'Jeffrey Nielsen', 'Maxwell Thompson']; // three real users
+const PARTIES = ['BR Test 2', 'BR Test 3', 'BR Test 4'];   // three existing clients
 const EXPECTED_TYPES = [];                             // TODO: the case types the devs agreed on
 const EXPECTED_STATUSES = [];                          // TODO: the statuses the devs agreed on
 const ACCEPTABLE = 'Acceptable text for testing.';     // 28 characters
@@ -310,35 +312,41 @@ describe('New Case pop up: full test', () => {
             let names = await People.assignedNames();
             USERS.forEach((u) => expect(names.join(' ')).toContain(u));
 
-            await People.assignUser(USERS[0]).catch(() => {});
-            names = await People.assignedNames();
-            expect(names.filter((n) => n.includes(USERS[0])).length).toBe(1);
+            // The picker leaves out anyone already assigned, so nobody can be added twice.
+            await People.assignCase.click();
+            const offered = await People.pickerNames();
+            USERS.forEach((u) => expect(offered).not.toContain(u));
+            await People.userPickerClose.click();
+            await People.userPicker.waitForDisplayed({ reverse: true });
 
             await People.removeUser(USERS[1]);
             names = await People.assignedNames();
             expect(names.join(' ')).not.toContain(USERS[1]);
         });
 
-        it('blocks an empty party form and adds nothing on cancel', async () => {
+        it('blocks adding with no party picked and adds nothing on cancel', async () => {
             await People.addAffiliated.click();
-            await People.partySave.click();
-            expect((await People.partyErrors).length).toBeGreaterThan(0);
-            await People.partyName.setValue('Cancel Party');
+            await expect(People.partySave).toBeDisplayed();
+            expect(await isGreyedOut(People.partySave)).toBe(true);
+            await $(S.pickerPerson(PARTIES[0])).click();
+            expect(await isGreyedOut(People.partySave)).toBe(false);
             await People.partyCancel.click();
             await expect(People.parties).toBeElementsArrayOfSize(0);
         });
 
         it('adds parties, blocks duplicates and removes one, then saves', async () => {
-            await People.addParty('Party One', 'Opposing Counsel'); // TODO: real role names
-            await People.addParty('Party Two', 'Witness');
-            await People.addParty('Party Three', 'Expert');
+            for (const party of PARTIES) await People.addParty(party);
             await expect(People.parties).toBeElementsArrayOfSize(3);
+            expect(await People.partyNames()).toEqual(expect.arrayContaining(PARTIES));
 
-            await People.addParty('Party One', 'Opposing Counsel').catch(() => {});
-            const texts = await People.partyTexts();
-            expect(texts.filter((t) => t.includes('Party One')).length).toBe(1);
+            // The picker leaves out parties already added, so none can be added twice.
+            await People.addAffiliated.click();
+            const offered = await People.pickerNames();
+            PARTIES.forEach((p) => expect(offered).not.toContain(p));
+            await People.partyCancel.click();
+            await People.partyCancel.waitForDisplayed({ reverse: true });
 
-            await People.removeParty('Party Two');
+            await People.removeParty(PARTIES[1]);
             await expect(People.parties).toBeElementsArrayOfSize(2);
 
             await People.assignUser(USERS[0]);
@@ -347,9 +355,9 @@ describe('New Case pop up: full test', () => {
             await People.create();
             await People.openCase(name);
             const body = $('body');
-            await expect(body).toHaveText(expect.stringContaining('Party One'));
-            await expect(body).toHaveText(expect.stringContaining('Party Three'));
-            await expect(body).not.toHaveText(expect.stringContaining('Party Two'));
+            await expect(body).toHaveText(expect.stringContaining(PARTIES[0]));
+            await expect(body).toHaveText(expect.stringContaining(PARTIES[2]));
+            await expect(body).not.toHaveText(expect.stringContaining(PARTIES[1]));
             await expect(body).toHaveText(expect.stringContaining(USERS[0]));
         });
     });
@@ -449,11 +457,12 @@ describe('New Case pop up: full test', () => {
             await Create.caseName.setValue('Smith v. Jones');
             expect(await isGreyedOut(Create.createBtn)).toBe(false);
 
-            // Step 7: Retained Date
-            await Create.clearRetainedDate();
-            expect(await isGreyedOut(Create.createBtn)).toBe(true);
-            await Create.pickToday();
-            expect(await isGreyedOut(Create.createBtn)).toBe(false);
+            // Step 7: Retained Date (only if it can be cleared)
+            if (await Create.clearRetainedDate()) {
+                expect(await isGreyedOut(Create.createBtn)).toBe(true);
+                await Create.pickToday();
+                expect(await isGreyedOut(Create.createBtn)).toBe(false);
+            }
 
             // Step 8: Retained By (only if it can be cleared)
             if (await Create.clearRetainedBy()) {
@@ -490,7 +499,8 @@ describe('New Case pop up: full test', () => {
             expect(await readCounter(Create.overviewCount)).toEqual({ used: 13, max: 2000 });
 
             // Step 13
-            const user = await Create.assignFirstUser();
+            const user = ME;
+            await Create.assignUser(user);
             await Create.addANote('Auto note');
             await Create.create();
             await expect(Create.successToast).toBeDisplayed();

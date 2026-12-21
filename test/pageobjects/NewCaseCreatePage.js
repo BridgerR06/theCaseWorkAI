@@ -16,10 +16,14 @@ class NewCaseCreatePage extends NewCasePage {
     get successToast() { return $(C.successToast); }
     get errorToast() { return $(C.errorToast); }
 
-    /** Clears Retained Date with its clear button, or by deleting the text. */
+    /** Clears Retained Date. Returns false if it can't be cleared (the field ignores typing). */
     async clearRetainedDate() {
         if (await this.retainedDateClear.isExisting()) await this.retainedDateClear.click();
-        else await clearField(this.retainedDate);
+        else {
+            await clearField(this.retainedDate);
+            await browser.keys('Escape'); // clicking the field opens the calendar
+        }
+        return (await this.retainedDate.getValue()) === '';
     }
 
     /** Clears Retained By if it has a clear button. Returns false if it can't be cleared. */
@@ -52,12 +56,11 @@ class NewCaseCreatePage extends NewCasePage {
         return { type, status };
     }
 
-    /** Assigns the first user in the picker. Returns their name. */
-    async assignFirstUser() {
+    /** Assigns one user by name. */
+    async assignUser(name) {
         await this.assignCase.click();
-        const name = await this.pickFirst($(S.userPicker));
+        await $(S.pickerPerson(name)).click();
         await this.userPickerConfirm.click();
-        return name;
     }
 
     async addANote(text) {
